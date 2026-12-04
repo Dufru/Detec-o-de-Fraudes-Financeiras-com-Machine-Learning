@@ -24,7 +24,11 @@ A interface (`app.py`) está estruturada em três módulos principais para apoio
 ├── models/                     # Artefatos dos modelos treinados gerados pelo pipeline
 ├── src/
 │   └── features.py             # Funções de preparação (preparar_dados) e balanceamento (balancear_treino)
+├── tests/
+│   ├── conftest.py             # Configuração compartilhada do pytest
+│   └── test_features.py        # Testes automatizados do pré-processamento e do SMOTE
 ├── mineracao.py                # Script principal de ETL, treinamento e serialização dos modelos
+├── homologacao.py              # Cenários de homologação (esperado x obtido) e evidências para o relatório
 ├── app.py                      # Aplicação web interativa (Streamlit)
 ├── requirements.txt            # Dependências do ambiente Python
 └── README.md                   # Documentação e guia de reprodução
@@ -116,12 +120,29 @@ O navegador abrirá automaticamente no endereço `http://localhost:8501`.
 
 ## Testes Unitários e Validação
 
-Para validar as rotinas de pré-processamento e balanceamento implementadas em `src/features.py` (`preparar_dados` e `balancear_treino`), execute a suíte de testes:
+Para validar as rotinas de pré-processamento e balanceamento implementadas em `src/features.py` (`preparar_dados` e `balancear_treino`), execute a suíte de testes automatizados em `tests/`:
 
 ```bash
-pytest
+python -m pytest tests -v
 
 ```
+
+Os testes cobrem a criação da variável `Hour`, a divisão estratificada 80/20, a ausência de vazamento de dados no `StandardScaler`, a preservação das colunas `V1`–`V28` e o balanceamento com SMOTE (incluindo o ajuste de vizinhos quando há poucas fraudes).
+
+### Homologação (esperado x obtido)
+
+Após treinar os modelos, execute o script de homologação para gerar as evidências de aceitação do sistema (tabela de cenários, latência por transação e estrutura de dados do pipeline):
+
+```bash
+python homologacao.py --dados data/creditcard.csv
+
+```
+
+O script valida transações legítimas e fraudulentas reais do conjunto de teste, tempo de resposta (p95), determinismo, independência da ordem dos campos, valores extremos e consistência com `reports/metricas.json`. As saídas são gravadas em `reports/`:
+
+* `homologacao.md` e `homologacao.csv` — tabela esperado x obtido;
+* `homologacao_resultados.png` — print da tabela para o relatório;
+* `homologacao_latencia.png` — histograma do tempo de resposta por transação.
 
 ---
 
